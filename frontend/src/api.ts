@@ -1,3 +1,13 @@
+const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+
+function resolveUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) {
+    return path;
+  }
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  return API_BASE ? `${API_BASE}${normalizedPath}` : normalizedPath;
+}
+
 let accessToken: string | null = null;
 let onAuthFailure: (() => void) | null = null;
 
@@ -26,7 +36,7 @@ export async function apiRequest<T>(
     headers.set("Authorization", `Bearer ${accessToken}`);
   }
 
-  const res = await fetch(path, {
+  const res = await fetch(resolveUrl(path), {
     ...options,
     headers,
     credentials: "include",
@@ -38,7 +48,7 @@ export async function apiRequest<T>(
     !path.startsWith("/api/auth/login") &&
     !path.startsWith("/api/auth/refresh")
   ) {
-    const refreshRes = await fetch("/api/auth/refresh", {
+    const refreshRes = await fetch(resolveUrl("/api/auth/refresh"), {
       method: "POST",
       credentials: "include",
     });
